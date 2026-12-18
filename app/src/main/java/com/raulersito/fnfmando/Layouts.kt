@@ -25,12 +25,20 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
         private val GRAY = Color.parseColor("#9AA0A6")
     }
 
-    fun build(i: Int): View = when (i) {
-        0 -> fnf()
-        1 -> volante()
-        2 -> flechas()
-        3 -> mh4u()
-        else -> freeFire()
+    private val prefs = ctx.getSharedPreferences("mando_pos", Context.MODE_PRIVATE)
+    private var cur = 0
+
+    private fun top() = PosLayout(ctx, prefs, "L$cur")
+
+    fun build(i: Int): PosLayout {
+        cur = i
+        return when (i) {
+            0 -> fnf()
+            1 -> volante()
+            2 -> flechas()
+            3 -> mh4u()
+            else -> freeFire()
+        }
     }
 
     // ------------------------------------------------------------ ayudas
@@ -53,60 +61,39 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
             out()?.axis(ay, y)
         }
 
-    private fun sp(): View = View(ctx)
-
-    private fun box(horizontal: Boolean, vararg items: Pair<View, Float>): LinearLayout {
-        val l = LinearLayout(ctx)
-        l.orientation = if (horizontal) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-        val m = ctx.dp(4)
-        for ((v, w) in items) {
-            val lp = if (horizontal) LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, w)
-            else LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, w)
-            lp.setMargins(m, m, m, m)
-            l.addView(v, lp)
-        }
-        return l
+    private fun fnf(): PosLayout {
+        val p = top()
+        p.rect(key("\u25C4", PINK, 44f, "left"), 0.125f, 0.36f, 0.23f, 0.58f)
+        p.rect(key("\u25BC", CYAN, 44f, "down"), 0.375f, 0.36f, 0.23f, 0.58f)
+        p.rect(key("\u25B2", GREEN, 44f, "up"), 0.625f, 0.36f, 0.23f, 0.58f)
+        p.rect(key("\u25BA", RED, 44f, "right"), 0.875f, 0.36f, 0.23f, 0.58f)
+        p.rect(key("C", GRAY, 26f, "space"), 0.17f, 0.85f, 0.30f, 0.26f)
+        p.rect(key("B", YELLOW, 26f, "esc"), 0.50f, 0.85f, 0.30f, 0.26f)
+        p.rect(key("A", RED, 26f, "enter"), 0.83f, 0.85f, 0.30f, 0.26f)
+        return p
     }
 
-    /** Rombo de 4 botones: arriba, izquierda, derecha, abajo. */
-    private fun diamond(n: View, w: View, e: View, s: View): LinearLayout =
-        box(false,
-            box(true, sp() to 1f, n to 1f, sp() to 1f) to 1f,
-            box(true, w to 1f, sp() to 1f, e to 1f) to 1f,
-            box(true, sp() to 1f, s to 1f, sp() to 1f) to 1f)
+    private fun racingCommon(p: PosLayout) {
+        p.circle(btn("NITRO", YELLOW, 11f, "A", true), 0.52f, 0.30f, 0.30f)
+        p.circle(btn("ITEM", BLUE, 11f, "X", true), 0.52f, 0.70f, 0.30f)
+        p.rect(axisBtn("FRENO", RED, 18f, "LT", 1f), 0.70f, 0.52f, 0.17f, 0.78f)
+        p.rect(axisBtn("ACELERAR", GREEN, 18f, "RT", 1f), 0.88f, 0.52f, 0.17f, 0.85f)
+    }
 
-    // ----------------------------------------------------------- disenos
+    private fun volante(): PosLayout {
+        val p = top()
+        p.circle(WheelView(ctx) { out()?.axis("LX", it) }, 0.22f, 0.52f, 0.86f)
+        racingCommon(p)
+        return p
+    }
 
-    private fun fnf(): View = box(false,
-        box(true,
-            key("\u25C4", PINK, 44f, "left") to 1f,
-            key("\u25BC", CYAN, 44f, "down") to 1f,
-            key("\u25B2", GREEN, 44f, "up") to 1f,
-            key("\u25BA", RED, 44f, "right") to 1f) to 1f,
-        box(true,
-            key("C", GRAY, 26f, "space") to 1f,
-            key("B", YELLOW, 26f, "esc") to 1f,
-            key("A", RED, 26f, "enter") to 1f) to 0.35f)
-
-    private fun pedales(): View = box(true,
-        axisBtn("FRENO", RED, 20f, "LT", 1f) to 1f,
-        axisBtn("ACELERAR", GREEN, 20f, "RT", 1f) to 1.1f)
-
-    private fun extras(): View = box(false,
-        btn("NITRO", YELLOW, 16f, "A") to 1f,
-        btn("ITEM", BLUE, 16f, "X") to 1f)
-
-    private fun volante(): View = box(true,
-        WheelView(ctx) { out()?.axis("LX", it) } to 1.5f,
-        extras() to 0.6f,
-        pedales() to 1.3f)
-
-    private fun flechas(): View = box(true,
-        box(true,
-            axisBtn("\u25C4", PINK, 44f, "LX", -1f) to 1f,
-            axisBtn("\u25BA", RED, 44f, "LX", 1f) to 1f) to 1.5f,
-        extras() to 0.6f,
-        pedales() to 1.3f)
+    private fun flechas(): PosLayout {
+        val p = top()
+        p.rect(axisBtn("\u25C4", PINK, 44f, "LX", -1f), 0.12f, 0.52f, 0.17f, 0.70f)
+        p.rect(axisBtn("\u25BA", RED, 44f, "LX", 1f), 0.31f, 0.52f, 0.17f, 0.70f)
+        racingCommon(p)
+        return p
+    }
 
     private fun dpad(): View {
         val p = PosLayout(ctx)
@@ -118,8 +105,8 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
     }
 
     /** Monster Hunter 4: como el control del emulador de 3DS (A y X grandes a la derecha). */
-    private fun mh4u(): View {
-        val p = PosLayout(ctx)
+    private fun mh4u(): PosLayout {
+        val p = top()
         p.rect(btn("START", GRAY, 11f, "START"), 0.06f, 0.14f, 0.09f, 0.14f)
         p.rect(btn("SELECT", GRAY, 10f, "SELECT"), 0.06f, 0.32f, 0.09f, 0.14f)
         p.circle(stick(CYAN, "LX", "LY"), 0.15f, 0.68f, 0.52f)
@@ -137,8 +124,8 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
     }
 
     /** Free Fire: como el control de BlueStacks (mover a la izquierda, FUEGO grande a la derecha). */
-    private fun freeFire(): View {
-        val p = PosLayout(ctx)
+    private fun freeFire(): PosLayout {
+        val p = top()
         p.circle(btn("Correr", GRAY, 10f, "L3", true), 0.19f, 0.22f, 0.17f)
         p.circle(stick(CYAN, "LX", "LY"), 0.19f, 0.66f, 0.50f)
         p.circle(btn("Curar", GREEN, 10f, "SELECT", true), 0.05f, 0.86f, 0.17f)

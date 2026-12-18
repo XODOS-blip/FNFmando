@@ -33,6 +33,8 @@ class MainActivity : Activity() {
     private var wifiStatus: String? = null
     private var layoutIndex = 0
     private var askedPermissions = false
+    private var editing = false
+    private lateinit var editBar: LinearLayout
     private lateinit var statusView: TextView
     private lateinit var content: FrameLayout
     private val layouts by lazy { Layouts(this) { out() } }
@@ -118,11 +120,33 @@ class MainActivity : Activity() {
         statusView.setTextColor(Color.WHITE)
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         top.addView(statusView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(topButton("Editar") { setEditing(true) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
         top.addView(topButton("Diseno") { chooseLayout() },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
         top.addView(topButton("Conexion") { connectionMenu() },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
         root.addView(top, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+
+        editBar = LinearLayout(this)
+        editBar.orientation = LinearLayout.HORIZONTAL
+        editBar.gravity = Gravity.CENTER_VERTICAL
+        editBar.visibility = View.GONE
+        val hint = TextView(this)
+        hint.text = "Toca un boton y arrastralo. Usa - y + para el tamano."
+        hint.setTextColor(Color.YELLOW)
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        editBar.addView(hint, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        editBar.addView(topButton("-") { resizeSelected(0.85f) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        editBar.addView(topButton("+") { resizeSelected(1.18f) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        editBar.addView(topButton("Reiniciar") { confirmReset() },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        editBar.addView(topButton("Listo") { setEditing(false) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        root.addView(editBar, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         content = FrameLayout(this)
@@ -138,8 +162,33 @@ class MainActivity : Activity() {
         layoutIndex = i
         getSharedPreferences("mando", MODE_PRIVATE).edit().putInt("layout", i).apply()
         content.removeAllViews()
-        content.addView(layouts.build(i), FrameLayout.LayoutParams(
+        val view = layouts.build(i)
+        view.editMode = editing
+        content.addView(view, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun pos(): PosLayout? = content.getChildAt(0) as? PosLayout
+
+    private fun setEditing(on: Boolean) {
+        editing = on
+        editBar.visibility = if (on) View.VISIBLE else View.GONE
+        pos()?.editMode = on
+    }
+
+    private fun resizeSelected(f: Float) {
+        val p = pos() ?: return
+        if (p.hasSelection()) p.resize(f)
+        else Toast.makeText(this, "Toca primero un boton", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun confirmReset() {
+        AlertDialog.Builder(this)
+            .setTitle("Reiniciar este diseno?")
+            .setMessage("Los botones vuelven a su sitio y tamano originales.")
+            .setPositiveButton("Reiniciar") { _, _ -> pos()?.reset() }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun chooseLayout() {

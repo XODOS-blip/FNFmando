@@ -35,3 +35,6 @@ FNF, Carreras (volante), Carreras (flechitas), Monster Hunter 4 (3DS), Free Fire
 ## Mapa de botones (Free Fire / Monster Hunter)
 Free Fire: FUEGO=ZR, Mirilla=L, Arma=R, Saltar=A, Agachar=B, Recargar=X, Granada=Y, Curar=SELECT, Correr=L3, mover=stick izq., apuntar=stick der.
 Monster Hunter 4: igual que los botones del 3DS (A B X Y L R ZL ZR START SELECT), circulo=stick izq., C-stick=stick der.
+
+## Personalizar
+Boton "Editar": toca un boton y arrastralo para moverlo; "-" y "+" cambian su tamano; "Reiniciar" restaura el diseno; "Listo" sale. Se guarda por diseno.

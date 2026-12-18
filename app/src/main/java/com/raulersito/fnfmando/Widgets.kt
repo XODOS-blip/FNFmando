@@ -2,6 +2,7 @@ package com.raulersito.fnfmando
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -170,21 +171,117 @@ class StickView(ctx: Context, private val color: Int, private val onMove: (Float
     }
 }
 
-/** Coloca vistas por posicion (centro en fracciones del ancho y alto), como en las capturas. */
-class PosLayout(ctx: Context) : ViewGroup(ctx) {
-    private class P(val v: View, val cx: Float, val cy: Float, val w: Float, val h: Float, val sq: Boolean)
-    private val items = ArrayList<P>()
+/**
+ * Coloca vistas por posicion (centro en fracciones del ancho y alto).
+ * En modo edicion se pueden mover y cambiar de tamano; se guarda por diseno.
+ */
+class PosLayout(
+    ctx: Context,
+    private val prefs: SharedPreferences? = null,
+    private val key: String = ""
+) : ViewGroup(ctx) {
+    private class P(
+        val v: View, val dcx: Float, val dcy: Float, val w: Float, val h: Float,
+        val sq: Boolean, val id: String
+    ) {
+        var cx = dcx
+        var cy = dcy
+        var scale = 1f
+    }
 
-    /** Cuadrado/circulo de lado s (fraccion del alto). */
-    fun circle(v: View, cx: Float, cy: Float, s: Float) {
-        items.add(P(v, cx, cy, s, s, true))
+    private val items = ArrayList<P>()
+    private var selected: P? = null
+    private var offX = 0f
+    private var offY = 0f
+    private val line = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    var editMode = false
+        set(value) {
+            field = value
+            selected = null
+            invalidate()
+        }
+
+    init {
+        setWillNotDraw(false)
+    }
+
+    private fun add(v: View, cx: Float, cy: Float, w: Float, h: Float, sq: Boolean) {
+        val p = P(v, cx, cy, w, h, sq, "$key:${items.size}")
+        if (prefs != null && key.isNotEmpty()) {
+            try {
+                val t = prefs.getString(p.id, null)?.split(",")
+                if (t != null && t.size == 3) {
+                    p.cx = t[0].toFloat()
+                    p.cy = t[1].toFloat()
+                    p.scale = t[2].toFloat()
+                }
+            } catch (e: Exception) {
+                // dato guardado danado: se usa la posicion original
+            }
+        }
+        items.add(p)
         addView(v)
     }
 
+    /** Cuadrado/circulo de lado s (fraccion del alto). */
+    fun circle(v: View, cx: Float, cy: Float, s: Float) = add(v, cx, cy, s, s, true)
+
     /** Rectangulo de w (fraccion del ancho) por h (fraccion del alto). */
-    fun rect(v: View, cx: Float, cy: Float, w: Float, h: Float) {
-        items.add(P(v, cx, cy, w, h, false))
-        addView(v)
+    fun rect(v: View, cx: Float, cy: Float, w: Float, h: Float) = add(v, cx, cy, w, h, false)
+
+    private fun save(p: P) {
+        if (prefs != null && key.isNotEmpty()) {
+            prefs.edit().putString(p.id, "${p.cx},${p.cy},${p.scale}").apply()
+        }
+    }
+
+    fun hasSelection(): Boolean = selected != null
+
+    fun resize(f: Float) {
+        val p = selected ?: return
+        p.scale = (p.scale * f).coerceIn(0.4f, 2.5f)
+        save(p)
+        requestLayout()
+        invalidate()
+    }
+
+    fun reset() {
+        for (p in items) {
+            p.cx = p.dcx
+            p.cy = p.dcy
+            p.scale = 1f
+            prefs?.edit()?.remove(p.id)?.apply()
+        }
+        requestLayout()
+        invalidate()
+    }
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = editMode
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (!editMode) return false
+        val w = width.toFloat()
+        val h = height.toFloat()
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                selected = items.lastOrNull {
+                    e.x >= it.v.left && e.x <= it.v.right && e.y >= it.v.top && e.y <= it.v.bottom
+                }
+                selected?.let {
+                    offX = e.x - it.cx * w
+                    offY = e.y - it.cy * h
+                }
+            }
+            MotionEvent.ACTION_MOVE -> selected?.let {
+                it.cx = ((e.x - offX) / w).coerceIn(0.02f, 0.98f)
+                it.cy = ((e.y - offY) / h).coerceIn(0.02f, 0.98f)
+                requestLayout()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> selected?.let { save(it) }
+        }
+        invalidate()
+        return true
     }
 
     override fun onMeasure(wSpec: Int, hSpec: Int) {
@@ -192,8 +289,8 @@ class PosLayout(ctx: Context) : ViewGroup(ctx) {
         val h = MeasureSpec.getSize(hSpec)
         setMeasuredDimension(w, h)
         for (p in items) {
-            val pw = if (p.sq) (p.h * h).toInt() else (p.w * w).toInt()
-            val ph = (p.h * h).toInt()
+            val pw = ((if (p.sq) p.h * h else p.w * w) * p.scale).toInt()
+            val ph = (p.h * h * p.scale).toInt()
             p.v.measure(
                 MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY))
@@ -207,6 +304,18 @@ class PosLayout(ctx: Context) : ViewGroup(ctx) {
             val x = (p.cx * w - p.v.measuredWidth / 2f).toInt()
             val y = (p.cy * h - p.v.measuredHeight / 2f).toInt()
             p.v.layout(x, y, x + p.v.measuredWidth, y + p.v.measuredHeight)
+        }
+    }
+
+    override fun dispatchDraw(c: Canvas) {
+        super.dispatchDraw(c)
+        if (!editMode) return
+        line.style = Paint.Style.STROKE
+        for (p in items) {
+            val sel = p === selected
+            line.strokeWidth = context.dp(if (sel) 3 else 1).toFloat()
+            line.color = if (sel) Color.YELLOW else 0x88FFFFFF.toInt()
+            c.drawRect(p.v.left.toFloat(), p.v.top.toFloat(), p.v.right.toFloat(), p.v.bottom.toFloat(), line)
         }
     }
 }
