@@ -39,7 +39,7 @@ class HidController(
         // Posicion de cada boton en el reporte del gamepad (orden tipo Xbox en Android)
         private val PAD_BITS = mapOf(
             "A" to 0, "B" to 1, "X" to 3, "Y" to 4, "L" to 6, "R" to 7,
-            "ZL" to 8, "ZR" to 9, "SELECT" to 10, "START" to 11
+            "ZL" to 8, "ZR" to 9, "SELECT" to 10, "START" to 11, "L3" to 13, "R3" to 14
         )
         private val DPAD_BITS = mapOf("UP" to 1, "RIGHT" to 2, "DOWN" to 4, "LEFT" to 8)
 

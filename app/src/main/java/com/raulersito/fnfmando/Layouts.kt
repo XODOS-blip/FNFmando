@@ -35,14 +35,14 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
 
     // ------------------------------------------------------------ ayudas
 
-    private fun hold(label: String, color: Int, sp: Float, f: (Output, Boolean) -> Unit): View =
-        padButton(ctx, label, color, sp, { out()?.let { f(it, true) } }, { out()?.let { f(it, false) } })
+    private fun hold(label: String, color: Int, sp: Float, round: Boolean = false, f: (Output, Boolean) -> Unit): View =
+        padButton(ctx, label, color, sp, { out()?.let { f(it, true) } }, { out()?.let { f(it, false) } }, round)
 
     private fun key(label: String, color: Int, sp: Float, name: String) =
         hold(label, color, sp) { o, d -> o.key(name, d) }
 
-    private fun btn(label: String, color: Int, sp: Float, name: String) =
-        hold(label, color, sp) { o, d -> o.btn(name, d) }
+    private fun btn(label: String, color: Int, sp: Float, name: String, round: Boolean = false) =
+        hold(label, color, sp, round) { o, d -> o.btn(name, d) }
 
     private fun axisBtn(label: String, color: Int, sp: Float, axis: String, value: Float) =
         hold(label, color, sp) { o, d -> o.axis(axis, if (d) value else 0f) }
@@ -108,31 +108,48 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
         extras() to 0.6f,
         pedales() to 1.3f)
 
-    private fun mh4u(): View = box(false,
-        box(true,
-            btn("ZL", GRAY, 16f, "ZL") to 1f,
-            btn("L", GRAY, 16f, "L") to 1f,
-            btn("SELECT", GRAY, 12f, "SELECT") to 1f,
-            btn("START", GRAY, 12f, "START") to 1f,
-            btn("R", GRAY, 16f, "R") to 1f,
-            btn("ZR", GRAY, 16f, "ZR") to 1f) to 0.4f,
-        box(true,
-            stick(CYAN, "LX", "LY") to 1f,
-            diamond(
-                btn("\u25B2", GRAY, 22f, "UP"), btn("\u25C4", GRAY, 22f, "LEFT"),
-                btn("\u25BA", GRAY, 22f, "RIGHT"), btn("\u25BC", GRAY, 22f, "DOWN")) to 0.9f,
-            diamond(
-                btn("X", BLUE, 24f, "X"), btn("Y", GREEN, 24f, "Y"),
-                btn("A", RED, 24f, "A"), btn("B", YELLOW, 24f, "B")) to 0.9f,
-            stick(PINK, "RX", "RY") to 1f) to 1.6f)
+    private fun dpad(): View {
+        val p = PosLayout(ctx)
+        p.circle(btn("\u25B2", GRAY, 18f, "UP", true), 0.5f, 0.17f, 0.32f)
+        p.circle(btn("\u25C4", GRAY, 18f, "LEFT", true), 0.17f, 0.5f, 0.32f)
+        p.circle(btn("\u25BA", GRAY, 18f, "RIGHT", true), 0.83f, 0.5f, 0.32f)
+        p.circle(btn("\u25BC", GRAY, 18f, "DOWN", true), 0.5f, 0.83f, 0.32f)
+        return p
+    }
 
-    private fun freeFire(): View = box(true,
-        stick(CYAN, "LX", "LY") to 1.1f,
-        box(false,
-            box(true, btn("Recargar", BLUE, 13f, "X") to 1f, btn("Granada", GREEN, 13f, "Y") to 1f) to 1f,
-            box(true, btn("Agachar", YELLOW, 13f, "B") to 1f, btn("Saltar", RED, 13f, "A") to 1f) to 1f,
-            box(true, btn("Mirilla", GRAY, 13f, "L") to 1f, btn("Arma", GRAY, 13f, "R") to 1f) to 1f) to 0.9f,
-        box(true,
-            stick(PINK, "RX", "RY") to 1f,
-            btn("FUEGO", RED, 20f, "ZR") to 0.9f) to 1.9f)
+    /** Monster Hunter 4: como el control del emulador de 3DS (A y X grandes a la derecha). */
+    private fun mh4u(): View {
+        val p = PosLayout(ctx)
+        p.rect(btn("START", GRAY, 11f, "START"), 0.06f, 0.14f, 0.09f, 0.14f)
+        p.rect(btn("SELECT", GRAY, 10f, "SELECT"), 0.06f, 0.32f, 0.09f, 0.14f)
+        p.circle(stick(CYAN, "LX", "LY"), 0.15f, 0.68f, 0.52f)
+        p.circle(dpad(), 0.39f, 0.68f, 0.50f)
+        p.circle(stick(PINK, "RX", "RY"), 0.61f, 0.68f, 0.44f)
+        p.circle(btn("L", GRAY, 14f, "L", true), 0.74f, 0.10f, 0.16f)
+        p.circle(btn("ZL", GRAY, 13f, "ZL", true), 0.82f, 0.10f, 0.16f)
+        p.circle(btn("ZR", GRAY, 13f, "ZR", true), 0.90f, 0.10f, 0.16f)
+        p.circle(btn("Y", GREEN, 20f, "Y", true), 0.80f, 0.30f, 0.17f)
+        p.circle(btn("A", RED, 26f, "A", true), 0.92f, 0.32f, 0.26f)
+        p.circle(btn("X", BLUE, 26f, "X", true), 0.835f, 0.54f, 0.26f)
+        p.circle(btn("B", YELLOW, 20f, "B", true), 0.955f, 0.66f, 0.17f)
+        p.circle(btn("R", GRAY, 16f, "R", true), 0.76f, 0.70f, 0.17f)
+        return p
+    }
+
+    /** Free Fire: como el control de BlueStacks (mover a la izquierda, FUEGO grande a la derecha). */
+    private fun freeFire(): View {
+        val p = PosLayout(ctx)
+        p.circle(btn("Correr", GRAY, 10f, "L3", true), 0.19f, 0.22f, 0.17f)
+        p.circle(stick(CYAN, "LX", "LY"), 0.19f, 0.66f, 0.50f)
+        p.circle(btn("Curar", GREEN, 10f, "SELECT", true), 0.05f, 0.86f, 0.17f)
+        p.circle(btn("Granada", YELLOW, 9f, "Y", true), 0.33f, 0.90f, 0.17f)
+        p.circle(stick(PINK, "RX", "RY"), 0.52f, 0.66f, 0.48f)
+        p.circle(btn("FUEGO", RED, 16f, "ZR", true), 0.80f, 0.62f, 0.32f)
+        p.circle(btn("Mirilla", GRAY, 10f, "L", true), 0.70f, 0.82f, 0.17f)
+        p.circle(btn("Saltar", BLUE, 11f, "A", true), 0.94f, 0.60f, 0.20f)
+        p.circle(btn("Agachar", YELLOW, 9f, "B", true), 0.93f, 0.84f, 0.18f)
+        p.circle(btn("Recargar", GREEN, 9f, "X", true), 0.93f, 0.38f, 0.17f)
+        p.circle(btn("Arma", GRAY, 10f, "R", true), 0.83f, 0.90f, 0.17f)
+        return p
+    }
 }

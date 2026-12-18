@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -19,7 +20,7 @@ fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
 fun padButton(
     ctx: Context, label: String, color: Int, textSp: Float,
-    onDown: () -> Unit, onUp: () -> Unit
+    onDown: () -> Unit, onUp: () -> Unit, round: Boolean = false
 ): Button {
     val b = Button(ctx)
     b.text = label
@@ -31,7 +32,7 @@ fun padButton(
     b.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
     b.setTypeface(Typeface.DEFAULT_BOLD)
     val bg = GradientDrawable()
-    bg.cornerRadius = ctx.dp(18).toFloat()
+    bg.cornerRadius = if (round) 1000f else ctx.dp(18).toFloat()
     bg.setColor((color and 0x00FFFFFF) or 0x55000000)
     bg.setStroke(ctx.dp(3), color)
     b.background = bg
@@ -166,5 +167,46 @@ class StickView(ctx: Context, private val color: Int, private val onMove: (Float
         paint.style = Paint.Style.FILL
         paint.color = (color and 0x00FFFFFF) or 0xCC000000.toInt()
         c.drawCircle(cx + kx * r * 0.65f, cy + ky * r * 0.65f, r * 0.35f, paint)
+    }
+}
+
+/** Coloca vistas por posicion (centro en fracciones del ancho y alto), como en las capturas. */
+class PosLayout(ctx: Context) : ViewGroup(ctx) {
+    private class P(val v: View, val cx: Float, val cy: Float, val w: Float, val h: Float, val sq: Boolean)
+    private val items = ArrayList<P>()
+
+    /** Cuadrado/circulo de lado s (fraccion del alto). */
+    fun circle(v: View, cx: Float, cy: Float, s: Float) {
+        items.add(P(v, cx, cy, s, s, true))
+        addView(v)
+    }
+
+    /** Rectangulo de w (fraccion del ancho) por h (fraccion del alto). */
+    fun rect(v: View, cx: Float, cy: Float, w: Float, h: Float) {
+        items.add(P(v, cx, cy, w, h, false))
+        addView(v)
+    }
+
+    override fun onMeasure(wSpec: Int, hSpec: Int) {
+        val w = MeasureSpec.getSize(wSpec)
+        val h = MeasureSpec.getSize(hSpec)
+        setMeasuredDimension(w, h)
+        for (p in items) {
+            val pw = if (p.sq) (p.h * h).toInt() else (p.w * w).toInt()
+            val ph = (p.h * h).toInt()
+            p.v.measure(
+                MeasureSpec.makeMeasureSpec(pw, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(ph, MeasureSpec.EXACTLY))
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val w = r - l
+        val h = b - t
+        for (p in items) {
+            val x = (p.cx * w - p.v.measuredWidth / 2f).toInt()
+            val y = (p.cy * h - p.v.measuredHeight / 2f).toInt()
+            p.v.layout(x, y, x + p.v.measuredWidth, y + p.v.measuredHeight)
+        }
     }
 }

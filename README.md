@@ -31,3 +31,7 @@ FNF, Carreras (volante), Carreras (flechitas), Monster Hunter 4 (3DS), Free Fire
 ## Conexion (boton "Conexion") - Bluetooth y Wi-Fi funcionan a la vez
 - **Bluetooth**: el telefono se ve como teclado + gamepad. Si ya estaba emparejado, "olvidar" y emparejar de nuevo.
 - **Wi-Fi a la PC**: en la PC `pip install pynput vgamepad` y `python pc/receptor.py`; en el telefono, Conexion > Wi-Fi e IP.
+
+## Mapa de botones (Free Fire / Monster Hunter)
+Free Fire: FUEGO=ZR, Mirilla=L, Arma=R, Saltar=A, Agachar=B, Recargar=X, Granada=Y, Curar=SELECT, Correr=L3, mover=stick izq., apuntar=stick der.
+Monster Hunter 4: igual que los botones del 3DS (A B X Y L R ZL ZR START SELECT), circulo=stick izq., C-stick=stick der.
