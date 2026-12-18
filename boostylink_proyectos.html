@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080d1b">
+<title>Mando FNF | Centro de proyectos</title>
+<style>
+:root{--bg:#080d1b;--panel:#101a30;--panel2:#14223d;--line:#263858;--text:#eef4ff;--muted:#9eacc8;--blue:#4e8cff;--cyan:#43d7e8;--green:#4bd49a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#172b51 0,transparent 36%),var(--bg);color:var(--text);font:15px/1.55 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:24px max(20px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;background:#080d1bdc;position:sticky;top:0;backdrop-filter:blur(12px);z-index:3}
+.brand{font-weight:900;letter-spacing:.14em;font-size:20px}.brand span{color:var(--cyan)}nav{display:flex;gap:10px;flex-wrap:wrap}a,button{cursor:pointer}nav a{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:10px}nav a:hover{background:var(--panel2);color:white}
+main{max-width:1100px;margin:auto;padding:38px 20px 70px}.hero{padding:35px;border:1px solid var(--line);border-radius:24px;background:linear-gradient(125deg,#142747,#10182b 65%);box-shadow:0 20px 60px #0005}
+.eyebrow{color:var(--cyan);font-weight:700;letter-spacing:.13em;text-transform:uppercase;font-size:12px}.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.1;margin:12px 0}.hero p,.muted{color:var(--muted)}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:750;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;background:var(--blue);color:white}.btn.secondary{background:#203454;border:1px solid #355078}.btn.green{background:#168b69}.btn:disabled{opacity:.5;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px}.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}.card h2,.card h3{margin-top:0}.section{margin-top:42px}.section>h2{font-size:24px;margin-bottom:8px}.tag{display:inline-block;color:#b7d7ff;background:#1b3458;border:1px solid #2b4c79;padding:4px 9px;border-radius:30px;font-size:12px}
+.status{margin-top:14px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.notice{border-left:3px solid var(--cyan);padding:12px 15px;background:#10243a;border-radius:8px;color:#c7d7f1}
+input,textarea{width:100%;background:#091326;color:white;border:1px solid #314768;border-radius:10px;padding:11px;margin:6px 0 14px;font:inherit}label{display:block;color:#c5d2e9;font-size:13px;font-weight:700}.admin{display:none}.admin.open{display:block}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){.row{grid-template-columns:1fr}.hero{padding:24px}}
+footer{border-top:1px solid var(--line);padding:25px 20px;text-align:center;color:var(--muted);font-size:13px}
+code{color:#a9d4ff;overflow-wrap:anywhere}.small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MANDO <span>FNF</span></div>
+  <nav><a href="#proyectos">Visitantes</a><a href="#licencia">Licencia</a><a href="#admin" id="adminToggle">Administrador</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">Centro oficial de descargas</div>
+    <h1>Proyectos y actualizaciones</h1>
+    <p>Descarga los archivos del proyecto Mando FNF y consulta sus versiones publicadas.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/XODOS-blip/FNFmando" target="_blank" rel="noopener">Ver proyecto en GitHub</a>
+      <a class="btn secondary" href="#proyectos">Ir a descargas</a>
+    </div>
+    <div class="status" id="repoStatus">Conectando con GitHub…</div>
+  </section>
+
+  <section class="section" id="proyectos">
+    <h2>Área de visitantes</h2>
+    <p class="muted">Aquí aparecerán las versiones publicadas en GitHub. Selecciona una versión para descargar el ZIP adjunto.</p>
+    <div id="releaseList" class="grid">
+      <article class="card"><h3>Cargando versiones…</h3><p class="muted">Consultando las publicaciones del repositorio.</p></article>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h3>Descargar el código fuente</h3>
+      <p class="muted">Descarga una copia del estado actual de la rama principal del repositorio.</p>
+      <div class="actions">
+        <a class="btn green" id="sourceZip" href="https://github.com/XODOS-blip/FNFmando/archive/refs/heads/main.zip">Descargar proyecto completo (.zip)</a>
+        <a class="btn secondary" href="https://github.com/XODOS-blip/FNFmando/releases" target="_blank" rel="noopener">Ver todas las versiones</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="licencia">
+    <h2>Licencia de creador</h2>
+    <div class="card">
+      <span class="tag">CREADOR: XODOS-blip</span>
+      <h3>Licencia personalizada de Mando FNF</h3>
+      <p>Se permite descargar y utilizar el proyecto para uso personal y educativo.</p>
+      <ul>
+        <li>No publiques copias o modificaciones presentándolas como si fueran creación tuya.</li>
+        <li>No vendas, sublicencies ni redistribuyas el proyecto o sus modificaciones sin autorización escrita del creador.</li>
+        <li>Si compartes el proyecto, conserva el nombre del creador y esta licencia.</li>
+        <li>El software se ofrece “tal cual”, sin garantía de funcionamiento en todos los dispositivos, emuladores o versiones de Android.</li>
+      </ul>
+      <p class="small">Monster Hunter, PPSSPP, Mandarine y otras marcas mencionadas pertenecen a sus respectivos titulares. Este proyecto independiente no está afiliado ni respaldado por ellos. Esta licencia es un texto personalizado básico y no sustituye asesoramiento legal.</p>
+    </div>
+  </section>
+
+  <section class="section" id="admin">
+    <h2>Panel de administrador</h2>
+    <p class="muted">Gestiona el origen de las versiones que verá el público.</p>
+    <div class="card">
+      <button class="btn secondary" id="showAdmin">Abrir panel</button>
+      <div class="admin" id="adminPanel">
+        <div class="notice" style="margin:16px 0">Importante: esta es una página HTML estática. No puede publicar archivos para todos los visitantes ni proteger un acceso de administrador por sí sola. No introduzcas contraseñas ni tokens de GitHub aquí.</div>
+        <label for="repo">Repositorio GitHub (formato usuario/repositorio)</label>
+        <input id="repo" value="XODOS-blip/FNFmando" placeholder="usuario/repositorio">
+        <button class="btn" id="saveRepo">Guardar repositorio en este navegador</button>
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+        <h3>Publicar una actualización en GitHub</h3>
+        <ol class="muted">
+          <li>Abre el repositorio y entra en <b>Releases</b>.</li>
+          <li>Selecciona <b>Draft a new release</b>.</li>
+          <li>Escribe una etiqueta de versión, por ejemplo <code>v1.0.1</code>.</li>
+          <li>Adjunta el ZIP del proyecto y pulsa <b>Publish release</b>.</li>
+          <li>La página detectará la nueva versión automáticamente al recargar.</li>
+        </ol>
+        <a class="btn secondary" id="githubReleases" href="https://github.com/XODOS-blip/FNFmando/releases/new" target="_blank" rel="noopener">Abrir publicación de GitHub</a>
+        <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+        <h3>Usar un enlace directo de descarga</h3>
+        <label for="directLink">Enlace directo a un ZIP público</label>
+        <input id="directLink" type="url" placeholder="https://.../proyecto.zip">
+        <button class="btn" id="saveLink">Guardar enlace en este navegador</button>
+        <p class="small">Este enlace personalizado solo se guarda en este navegador; no se comparte automáticamente con otros visitantes. Para que todos reciban la actualización, publica el ZIP como una Release de GitHub.</p>
+        <div id="adminMsg" class="status"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>© <span id="year"></span> XODOS-blip · Mando FNF · Licencia de creador</footer>
+<script>
+const $ = id => document.getElementById(id);
+const defaultRepo = "XODOS-blip/FNFmando";
+let repo = localStorage.getItem("mando_repo") || defaultRepo;
+$("repo").value = repo;
+$("year").textContent = new Date().getFullYear();
+function validRepo(s){return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(s.trim())}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadReleases(){
+  $("repoStatus").textContent = "Repositorio: " + repo;
+  $("sourceZip").href = `https://github.com/${repo}/archive/refs/heads/main.zip`;
+  $("githubReleases").href = `https://github.com/${repo}/releases/new`;
+  $("releaseList").innerHTML = "";
+  try{
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases?per_page=12`,{headers:{"Accept":"application/vnd.github+json"}});
+    if(!r.ok) throw new Error(r.status===404?"No se encontró el repositorio o es privado.":"GitHub respondió "+r.status);
+    const releases = await r.json();
+    if(!releases.length){
+      $("releaseList").innerHTML = `<article class="card"><h3>Aún no hay versiones publicadas</h3><p class="muted">El código fuente puede descargarse desde el botón de descarga completa. Cuando publiques una Release, aparecerá aquí.</p></article>`;
+      $("repoStatus").textContent = "Conectado a GitHub · sin Releases publicadas";
+      return;
+    }
+    for(const rel of releases){
+      const asset = (rel.assets||[]).find(a=>a.name.toLowerCase().endsWith(".zip")) || (rel.assets||[])[0];
+      const date = new Date(rel.published_at||rel.created_at).toLocaleDateString("es");
+      const card = document.createElement("article"); card.className="card";
+      card.innerHTML = `<span class="tag">${esc(rel.tag_name||"Versión")}</span><h3>${esc(rel.name||rel.tag_name||"Actualización")}</h3><p class="muted">${esc(date)}${rel.prerelease?" · Preliminar":""}</p><p>${esc((rel.body||"Sin descripción.").slice(0,260))}</p><div class="actions">${asset?`<a class="btn green" href="${esc(asset.browser_download_url)}" target="_blank" rel="noopener">Descargar ZIP</a>`:`<a class="btn green" href="${esc(rel.zipball_url)}">Descargar código</a>`}<a class="btn secondary" href="${esc(rel.html_url)}" target="_blank" rel="noopener">Detalles</a></div>`;
+      $("releaseList").appendChild(card);
+    }
+    $("repoStatus").textContent = `Conectado a GitHub · ${releases.length} versión(es) encontrada(s)`;
+  }catch(e){
+    $("repoStatus").textContent = "No se pudieron cargar las versiones: "+e.message;
+    $("releaseList").innerHTML = `<article class="card"><h3>No se pudo conectar con GitHub</h3><p class="muted">${esc(e.message)}. Comprueba el nombre del repositorio y que sea público.</p><a class="btn secondary" href="https://github.com/${repo}/releases" target="_blank" rel="noopener">Abrir GitHub</a></article>`;
+  }
+}
+$("adminToggle").addEventListener("click",()=>{$("adminPanel").classList.add("open");});
+$("showAdmin").addEventListener("click",()=>{$("adminPanel").classList.toggle("open");});
+$("saveRepo").addEventListener("click",()=>{
+  const v=$("repo").value.trim();
+  if(!validRepo(v)){ $("adminMsg").textContent="Formato incorrecto. Usa usuario/repositorio."; return; }
+  repo=v; localStorage.setItem("mando_repo",repo); $("adminMsg").textContent="Repositorio guardado en este navegador."; loadReleases();
+});
+$("saveLink").addEventListener("click",()=>{
+  const v=$("directLink").value.trim();
+  if(!/^https:\/\/.+/i.test(v)){ $("adminMsg").textContent="Introduce un enlace HTTPS válido."; return; }
+  localStorage.setItem("mando_direct_link",v);
+  $("adminMsg").textContent="Enlace guardado solo en este navegador. No se ha publicado para otros visitantes.";
+  const a=document.createElement("a");a.href=v;a.className="btn green";a.textContent="Descargar enlace personalizado";a.target="_blank";a.rel="noopener";$("adminMsg").appendChild(document.createElement("br"));$("adminMsg").appendChild(a);
+});
+loadReleases();
+</script>
+</body>
+</html>
