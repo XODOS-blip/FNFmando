@@ -9,8 +9,8 @@ import android.bluetooth.BluetoothProfile
 import android.content.Context
 
 /**
- * Hace que el telefono se anuncie como un GAMEPAD Bluetooth HID.
- * El host debe reconocerlo como controlador de juegos.
+ * Hace que el telefono se comporte como un TECLADO Bluetooth (perfil HID).
+ * El otro dispositivo (PC o telefono con FNF) lo ve como un teclado normal.
  */
 @SuppressLint("MissingPermission")
 class HidController(
@@ -19,7 +19,22 @@ class HidController(
     private val onStatus: (String) -> Unit
 ) : Output {
     companion object {
-        private const val PAD_ID = 1
+        // Codigos de tecla USB HID
+        const val KEY_RIGHT = 0x4F
+        const val KEY_LEFT = 0x50
+        const val KEY_DOWN = 0x51
+        const val KEY_UP = 0x52
+        const val KEY_ENTER = 0x28
+        const val KEY_ESC = 0x29
+        const val KEY_SPACE = 0x2C
+
+        private const val REPORT_ID = 1
+        private const val PAD_ID = 2
+
+        private val KEYS = mapOf(
+            "right" to KEY_RIGHT, "left" to KEY_LEFT, "down" to KEY_DOWN,
+            "up" to KEY_UP, "enter" to KEY_ENTER, "esc" to KEY_ESC, "space" to KEY_SPACE
+        )
 
         // Posicion de cada boton en el reporte del gamepad (orden tipo Xbox en Android)
         private val PAD_BITS = mapOf(
@@ -27,6 +42,43 @@ class HidController(
             "ZL" to 8, "ZR" to 9, "SELECT" to 10, "START" to 11, "L3" to 13, "R3" to 14
         )
         private val DPAD_BITS = mapOf("UP" to 1, "RIGHT" to 2, "DOWN" to 4, "LEFT" to 8)
+
+        // Descriptor de teclado estandar con Report ID 1
+        private val KEYBOARD: ByteArray = intArrayOf(
+            0x05, 0x01,       // Usage Page (Generic Desktop)
+            0x09, 0x06,       // Usage (Keyboard)
+            0xA1, 0x01,       // Collection (Application)
+            0x85, REPORT_ID,  //   Report ID
+            0x05, 0x07,       //   Usage Page (Key Codes)
+            0x19, 0xE0,       //   Usage Minimum (224)
+            0x29, 0xE7,       //   Usage Maximum (231)
+            0x15, 0x00,       //   Logical Minimum (0)
+            0x25, 0x01,       //   Logical Maximum (1)
+            0x75, 0x01,       //   Report Size (1)
+            0x95, 0x08,       //   Report Count (8)
+            0x81, 0x02,       //   Input (Data, Variable, Absolute) - modificadores
+            0x95, 0x01,       //   Report Count (1)
+            0x75, 0x08,       //   Report Size (8)
+            0x81, 0x01,       //   Input (Constant) - reservado
+            0x95, 0x05,       //   Report Count (5)
+            0x75, 0x01,       //   Report Size (1)
+            0x05, 0x08,       //   Usage Page (LEDs)
+            0x19, 0x01,       //   Usage Minimum (1)
+            0x29, 0x05,       //   Usage Maximum (5)
+            0x91, 0x02,       //   Output (Data, Variable, Absolute) - LEDs
+            0x95, 0x01,       //   Report Count (1)
+            0x75, 0x03,       //   Report Size (3)
+            0x91, 0x01,       //   Output (Constant) - relleno
+            0x95, 0x06,       //   Report Count (6)
+            0x75, 0x08,       //   Report Size (8)
+            0x15, 0x00,       //   Logical Minimum (0)
+            0x25, 0x65,       //   Logical Maximum (101)
+            0x05, 0x07,       //   Usage Page (Key Codes)
+            0x19, 0x00,       //   Usage Minimum (0)
+            0x29, 0x65,       //   Usage Maximum (101)
+            0x81, 0x00,       //   Input (Data, Array) - teclas
+            0xC0              // End Collection
+        ).map { it.toByte() }.toByteArray()
 
         // Gamepad con Report ID 2: 16 botones, cruceta (hat), 4 ejes y 2 gatillos
         private val PAD: ByteArray = intArrayOf(
@@ -44,17 +96,17 @@ class HidController(
             0xC0
         ).map { it.toByte() }.toByteArray()
 
-        // Solo descriptor de gamepad: no se anuncia una colección de teclado.
-        private val DESCRIPTOR: ByteArray = PAD
+        private val DESCRIPTOR: ByteArray = KEYBOARD + PAD
     }
 
     private var hid: BluetoothHidDevice? = null
     private var host: BluetoothDevice? = null
+    private val pressed = LinkedHashSet<Int>()
 
     private val callback = object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
             if (registered) {
-                onStatus("Listo. Pulsa VISIBLE y empareja este mando desde el Bluetooth del otro dispositivo.")
+                onStatus("Listo. Pulsa VISIBLE y empareja este telefono desde el Bluetooth del otro dispositivo.")
             } else {
                 onStatus("Mando no registrado")
             }
@@ -71,6 +123,7 @@ class HidController(
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> {
                     host = null
+                    synchronized(pressed) { pressed.clear() }
                     resetPad()
                     onStatus("Desconectado. Pulsa CONECTAR o VISIBLE.")
                 }
@@ -98,7 +151,7 @@ class HidController(
     fun start() {
         val ok = adapter.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE)
         if (!ok) {
-            onStatus("Este telefono no soporta el modo gamepad Bluetooth HID")
+            onStatus("Este telefono no soporta el modo mando/teclado Bluetooth (HID)")
         } else {
             onStatus("Iniciando Bluetooth...")
         }
@@ -107,10 +160,9 @@ class HidController(
     private fun register() {
         val sdp = BluetoothHidDeviceAppSdpSettings(
             "Mando FNF",
-            "Controlador de juegos Bluetooth",
-            "Mando FNF",
-            (BluetoothHidDevice.SUBCLASS1_NONE.toInt() or
-                BluetoothHidDevice.SUBCLASS2_GAMEPAD.toInt()).toByte(),
+            "Teclado Bluetooth para FNF",
+            "Raulersito",
+            BluetoothHidDevice.SUBCLASS1_COMBO,
             DESCRIPTOR
         )
         val ok = hid?.registerApp(sdp, null, null, context.mainExecutor, callback) ?: false
@@ -124,6 +176,26 @@ class HidController(
         if (!ok) onStatus("No se pudo conectar. Empareja primero desde el otro dispositivo.")
     }
 
+    fun setKey(usage: Int, down: Boolean) {
+        synchronized(pressed) {
+            if (down) pressed.add(usage) else pressed.remove(usage)
+            send()
+        }
+    }
+
+    private fun send() {
+        val target = host ?: return
+        val device = hid ?: return
+        val report = ByteArray(8)
+        var i = 2
+        for (k in pressed) {
+            if (i >= 8) break
+            report[i] = k.toByte()
+            i++
+        }
+        device.sendReport(target, REPORT_ID, report)
+    }
+
     // ---------------------------------------------------------- Gamepad
 
     private val padLock = Any()
@@ -132,9 +204,9 @@ class HidController(
     private val padAxes = ByteArray(4)  // X Y Z Rz
     private val padTrig = ByteArray(2)  // Rx (LT), Ry (RT)
 
-    // Este proyecto anuncia exclusivamente un gamepad HID. Las teclas de los
-    // diseños de teclado antiguos se ignoran para no exponer un dispositivo teclado.
-    override fun key(name: String, down: Boolean) = Unit
+    override fun key(name: String, down: Boolean) {
+        KEYS[name]?.let { setKey(it, down) }
+    }
 
     private fun setBit(bit: Int, on: Boolean) {
         padButtons = if (on) padButtons or (1 shl bit) else padButtons and (1 shl bit).inv()
@@ -204,7 +276,10 @@ class HidController(
 
     fun stop() {
         try {
-            resetPad()
+            synchronized(pressed) {
+                pressed.clear()
+                send()
+            }
             hid?.unregisterApp()
             if (hid != null) {
                 adapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, hid)

@@ -1,0 +1,21 @@
+LICENCIA DE CREADOR — MANDO FNF
+Versión 1.0
+
+Titular/autor: XODOS-blip (nombre de usuario proporcionado por el creador).
+Proyecto: Mando FNF - perfiles Monster Hunter.
+
+1. Se permite descargar, instalar, modificar y utilizar este proyecto para uso
+   personal y educativo.
+2. No se permite redistribuir el proyecto, publicar versiones modificadas como
+   propias, venderlo, sublicenciarlo ni eliminar esta atribución sin autorización
+   escrita del titular.
+3. Las marcas y nombres Monster Hunter, PPSSPP y Mandarine pertenecen a sus
+   respectivos titulares. Este proyecto es independiente y no está afiliado,
+   patrocinado ni respaldado por ellos.
+4. EL SOFTWARE SE OFRECE «TAL CUAL», SIN GARANTÍAS DE FUNCIONAMIENTO,
+   COMPATIBILIDAD, SEGURIDAD NI IDONEIDAD PARA UN PROPÓSITO PARTICULAR.
+5. Esta licencia es una declaración de permisos del proyecto; no sustituye
+   asesoramiento legal ni garantiza protección o exclusividad de una marca.
+
+Copyright (c) 2026 XODOS-blip. Todos los derechos reservados, sujetos a los
+permisos anteriores.

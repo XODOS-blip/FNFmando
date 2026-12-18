@@ -14,6 +14,8 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
             "Carreras: volante",
             "Carreras: flechitas",
             "Monster Hunter 4 (3DS)",
+            "Monster Hunter Portable 3rd (PSP)",
+            "Monster Hunter Freedom Unite (PSP)",
             "Free Fire (tiros)"
         )
         private val PINK = Color.parseColor("#C24B99")
@@ -37,6 +39,8 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
             1 -> volante()
             2 -> flechas()
             3 -> mh4u()
+            4 -> mhp3rd()
+            5 -> freedomUnite()
             else -> freeFire()
         }
     }
@@ -120,6 +124,39 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
         p.circle(btn("X", BLUE, 26f, "X", true), 0.835f, 0.54f, 0.26f)
         p.circle(btn("B", YELLOW, 20f, "B", true), 0.955f, 0.66f, 0.17f)
         p.circle(btn("R", GRAY, 16f, "R", true), 0.76f, 0.70f, 0.17f)
+        return p
+    }
+
+
+    /** Perfil PSP: Portable 3rd. Los nombres corresponden a entradas estándar de gamepad. */
+    private fun mhp3rd(): PosLayout {
+        val p = top()
+        p.circle(stick(CYAN, "LX", "LY"), 0.16f, 0.68f, 0.50f)
+        p.circle(dpad(), 0.40f, 0.68f, 0.46f)
+        p.circle(btn("△", GREEN, 22f, "Y", true), 0.82f, 0.29f, 0.19f)
+        p.circle(btn("○", RED, 25f, "B", true), 0.93f, 0.48f, 0.21f)
+        p.circle(btn("×", BLUE, 22f, "A", true), 0.82f, 0.67f, 0.19f)
+        p.circle(btn("□", YELLOW, 22f, "X", true), 0.71f, 0.48f, 0.19f)
+        p.circle(btn("L", GRAY, 15f, "L", true), 0.13f, 0.12f, 0.17f)
+        p.circle(btn("R", GRAY, 15f, "R", true), 0.88f, 0.12f, 0.17f)
+        p.rect(btn("SELECT", GRAY, 10f, "SELECT"), 0.39f, 0.12f, 0.15f, 0.12f)
+        p.rect(btn("START", GRAY, 10f, "START"), 0.60f, 0.12f, 0.15f, 0.12f)
+        return p
+    }
+
+    /** Perfil PSP: Freedom Unite. Distribución similar, con accesos para cámara en cruceta. */
+    private fun freedomUnite(): PosLayout {
+        val p = top()
+        p.circle(stick(CYAN, "LX", "LY"), 0.16f, 0.68f, 0.50f)
+        p.circle(dpad(), 0.40f, 0.68f, 0.46f)
+        p.circle(btn("△", GREEN, 22f, "Y", true), 0.82f, 0.29f, 0.19f)
+        p.circle(btn("○", RED, 25f, "B", true), 0.93f, 0.48f, 0.21f)
+        p.circle(btn("×", BLUE, 22f, "A", true), 0.82f, 0.67f, 0.19f)
+        p.circle(btn("□", YELLOW, 22f, "X", true), 0.71f, 0.48f, 0.19f)
+        p.circle(btn("L", GRAY, 15f, "L", true), 0.13f, 0.12f, 0.17f)
+        p.circle(btn("R", GRAY, 15f, "R", true), 0.88f, 0.12f, 0.17f)
+        p.rect(btn("SELECT", GRAY, 10f, "SELECT"), 0.39f, 0.12f, 0.15f, 0.12f)
+        p.rect(btn("START", GRAY, 10f, "START"), 0.60f, 0.12f, 0.15f, 0.12f)
         return p
     }
 
