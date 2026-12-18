@@ -1,0 +1,73 @@
+# XODOS-blip Controller
+
+**Copyright © Raúlersito — proyecto independiente, versión Beta.**
+
+Mando táctil Android que puede enviar controles a un PC Windows por Wi-Fi local (UDP). También conserva la salida Bluetooth HID opcional que ya existía en el proyecto base.
+
+## Funciones
+
+- Diseños táctiles: FNF, carreras, Monster Hunter 4 (3DS) y otros perfiles incluidos.
+- Joysticks y botones táctiles; edición de posición y tamaño.
+- Envío por Wi-Fi a Windows mediante UDP, puerto `5005`.
+- Salida Bluetooth HID opcional en dispositivos Android compatibles.
+- El receptor libera las teclas/botones si deja de recibir paquetes, para reducir el riesgo de controles atascados.
+
+> Importante: el perfil visual de Monster Hunter no garantiza compatibilidad automática con todos los juegos o emuladores. El receptor Wi-Fi traduce controles a teclado y, si está instalado el controlador ViGEmBus, a un mando Xbox virtual. Los controles dentro del juego/emulador deben configurarse para coincidir.
+
+## Requisitos
+
+### Android
+- Android 9 o superior.
+- Wi-Fi para conexión con PC.
+- Bluetooth solo si quieres utilizar también esa modalidad.
+
+### Windows
+- Windows 10/11.
+- Python 3.10 o superior.
+- PC y Android conectados a la misma red Wi-Fi (sin aislamiento entre clientes).
+- Para mando Xbox virtual: instala ViGEmBus desde su fuente oficial/proyecto mantenido y luego instala `vgamepad`. Si no está disponible, el receptor seguirá aceptando las teclas de teclado.
+
+## Conectar Android con Windows por Wi-Fi
+
+1. En Windows instala Python desde <https://www.python.org/downloads/windows/> y activa **Add Python to PATH**.
+2. Descarga/clona este repositorio y extrae la carpeta.
+3. Entra en `pc` y ejecuta `INICIAR-WINDOWS.bat`. También puedes abrir CMD ahí y ejecutar:
+
+   ```powershell
+   py -m pip install -r ..\requirements.txt
+   py receptor.py
+   ```
+
+4. El receptor muestra la IP local del PC y el puerto UDP `5005`.
+5. Conecta la T50 a la misma red Wi-Fi.
+6. Abre XODOS-blip → **Conexión** → **Wi-Fi: conectar a la PC (IP)** e introduce la IP que muestra Windows.
+7. En el Firewall de Windows permite Python en redes privadas. No expongas el puerto a Internet ni configures reenvío de puertos en el router.
+8. Abre el juego y configura las teclas o el mando Xbox virtual en sus opciones.
+
+Si no conecta, comprueba que ambos equipos están en la misma red, que la IP no cambió y que el router no tiene activado el aislamiento AP/clientes. El receptor usa UDP, no TCP.
+
+## Compilar el APK con GitHub Actions
+
+1. Crea un repositorio nuevo en GitHub.
+2. Sube **todo el contenido de esta carpeta**, incluida `.github/workflows/build.yml`.
+3. Abre la pestaña **Actions**. El flujo `Compilar APK` se ejecuta al subir cambios a `main` o `master`; también puedes iniciarlo con **Run workflow**.
+4. Cuando termine correctamente, abre la ejecución y descarga el artefacto `XODOS-blip-APK`.
+5. El APK de depuración estará dentro del ZIP del artefacto como `app-debug.apk`.
+
+El APK generado por esta configuración es de depuración, no una publicación firmada para Play Store.
+
+## Compilación local (opcional)
+
+Necesitas Android Studio/JDK 17 y Gradle 8.9. Desde la raíz del proyecto:
+
+```bash
+gradle assembleDebug
+```
+
+Salida: `app/build/outputs/apk/debug/app-debug.apk`.
+
+## Créditos
+
+**XODOS-blip**  
+**COPYRIGHT © RAÚLERSITO**  
+Proyecto personal en fase Beta. No está afiliado a los desarrolladores de los juegos mencionados.
