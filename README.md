@@ -24,3 +24,10 @@ Creado por Raulersito, ayudante Claude.
 5. Cuando diga "Conectado", juega.
 
 Si el otro dispositivo ya estaba emparejado, pulsa **Conectar** y elige su nombre.
+
+## Disenos (boton "Diseno")
+FNF, Carreras (volante), Carreras (flechitas), Monster Hunter 4 (3DS), Free Fire.
+
+## Conexion (boton "Conexion") - Bluetooth y Wi-Fi funcionan a la vez
+- **Bluetooth**: el telefono se ve como teclado + gamepad. Si ya estaba emparejado, "olvidar" y emparejar de nuevo.
+- **Wi-Fi a la PC**: en la PC `pip install pynput vgamepad` y `python pc/receptor.py`; en el telefono, Conexion > Wi-Fi e IP.

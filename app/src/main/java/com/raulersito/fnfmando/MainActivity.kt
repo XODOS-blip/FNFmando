@@ -9,16 +9,16 @@ import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -27,14 +27,38 @@ import android.widget.Toast
 class MainActivity : Activity() {
 
     private var hid: HidController? = null
+    private var wifi: WifiOutput? = null
     private var adapter: BluetoothAdapter? = null
-    private lateinit var statusView: TextView
+    private var btStatus: String? = "Iniciando..."
+    private var wifiStatus: String? = null
+    private var layoutIndex = 0
     private var askedPermissions = false
+    private lateinit var statusView: TextView
+    private lateinit var content: FrameLayout
+    private val layouts by lazy { Layouts(this) { out() } }
+
+    // Bluetooth y Wi-Fi a la vez: cada pulsacion se envia a los dos si estan activos
+    private val both = object : Output {
+        override fun key(name: String, down: Boolean) { hid?.key(name, down); wifi?.key(name, down) }
+        override fun btn(name: String, down: Boolean) { hid?.btn(name, down); wifi?.btn(name, down) }
+        override fun axis(name: String, v: Float) { hid?.axis(name, v); wifi?.axis(name, v) }
+    }
+
+    private fun out(): Output? = both
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val prefs = getSharedPreferences("mando", MODE_PRIVATE)
+        layoutIndex = prefs.getInt("layout", 0).coerceIn(0, Layouts.NAMES.size - 1)
+        val ip = prefs.getString("ip", "") ?: ""
+        if (prefs.getBoolean("wifi", false) && ip.isNotEmpty()) {
+            wifi = WifiOutput(ip)
+            wifiStatus = "Wi-Fi: enviando a $ip"
+        }
         buildUi()
+        showLayout(layoutIndex)
+        refreshStatus()
     }
 
     override fun onResume() {
@@ -46,12 +70,12 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         hid?.stop()
         hid = null
+        wifi?.close()
+        wifi = null
         super.onDestroy()
     }
 
     // ---------------------------------------------------------------- UI
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
 
     @Suppress("DEPRECATION")
     private fun hideSystemBars() {
@@ -62,42 +86,20 @@ class MainActivity : Activity() {
     }
 
     private fun setStatus(text: String) {
-        runOnUiThread { statusView.text = text }
+        btStatus = text
+        refreshStatus()
     }
 
-    private fun makeButton(label: String, color: Int, textSp: Float, usage: Int?): Button {
+    private fun refreshStatus() {
+        runOnUiThread {
+            statusView.text = listOfNotNull(btStatus, wifiStatus).joinToString("\n")
+        }
+    }
+
+    private fun topButton(label: String, onClick: () -> Unit): Button {
         val b = Button(this)
         b.text = label
-        b.isAllCaps = false
-        b.minHeight = 0
-        b.minWidth = 0
-        b.setPadding(0, 0, 0, 0)
-        b.setTextColor(Color.WHITE)
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, textSp)
-        b.setTypeface(Typeface.DEFAULT_BOLD)
-        val bg = GradientDrawable()
-        bg.cornerRadius = dp(18).toFloat()
-        bg.setColor((color and 0x00FFFFFF) or 0x55000000)
-        bg.setStroke(dp(3), color)
-        b.background = bg
-        if (usage != null) {
-            b.setOnTouchListener { v, ev ->
-                when (ev.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        v.alpha = 1f
-                        bg.setColor((color and 0x00FFFFFF) or 0xAA000000.toInt())
-                        hid?.setKey(usage, true)
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        v.alpha = 0.85f
-                        bg.setColor((color and 0x00FFFFFF) or 0x55000000)
-                        hid?.setKey(usage, false)
-                    }
-                }
-                true
-            }
-            b.alpha = 0.85f
-        }
+        b.setOnClickListener { onClick() }
         return b
     }
 
@@ -107,7 +109,6 @@ class MainActivity : Activity() {
         root.setBackgroundColor(Color.parseColor("#14091F"))
         root.setPadding(dp(8), dp(8), dp(8), dp(8))
 
-        // Barra superior: estado + botones de conexion
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
@@ -117,54 +118,86 @@ class MainActivity : Activity() {
         statusView.setTextColor(Color.WHITE)
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         top.addView(statusView, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-
-        val visible = Button(this)
-        visible.text = "Visible"
-        visible.setOnClickListener { makeDiscoverable() }
-        top.addView(visible, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
-
-        val connect = Button(this)
-        connect.text = "Conectar"
-        connect.setOnClickListener { chooseDevice() }
-        top.addView(connect, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
-
+        top.addView(topButton("Diseno") { chooseLayout() },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        top.addView(topButton("Conexion") { connectionMenu() },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
         root.addView(top, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        // Fila de flechas (hitbox)
-        val arrows = LinearLayout(this)
-        arrows.orientation = LinearLayout.HORIZONTAL
-        val arrowDefs = listOf(
-            Triple("\u25C4", Color.parseColor("#C24B99"), HidController.KEY_LEFT),
-            Triple("\u25BC", Color.parseColor("#00FFFF"), HidController.KEY_DOWN),
-            Triple("\u25B2", Color.parseColor("#12FA05"), HidController.KEY_UP),
-            Triple("\u25BA", Color.parseColor("#F9393F"), HidController.KEY_RIGHT)
-        )
-        for (a in arrowDefs) {
-            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            lp.setMargins(dp(4), dp(4), dp(4), dp(4))
-            arrows.addView(makeButton(a.first, a.second, 44f, a.third), lp)
-        }
-        root.addView(arrows, LinearLayout.LayoutParams(
+        content = FrameLayout(this)
+        root.addView(content, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        // Fila inferior: C, B, A
-        val bottom = LinearLayout(this)
-        bottom.orientation = LinearLayout.HORIZONTAL
-        val smallDefs = listOf(
-            Triple("C", Color.parseColor("#9AA0A6"), HidController.KEY_SPACE),
-            Triple("B", Color.parseColor("#F2B705"), HidController.KEY_ESC),
-            Triple("A", Color.parseColor("#E53935"), HidController.KEY_ENTER)
-        )
-        for (s in smallDefs) {
-            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-            lp.setMargins(dp(4), dp(4), dp(4), dp(4))
-            bottom.addView(makeButton(s.first, s.second, 26f, s.third), lp)
-        }
-        root.addView(bottom, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(72)))
-
         setContentView(root)
+    }
+
+    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
+
+    private fun showLayout(i: Int) {
+        layoutIndex = i
+        getSharedPreferences("mando", MODE_PRIVATE).edit().putInt("layout", i).apply()
+        content.removeAllViews()
+        content.addView(layouts.build(i), FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    private fun chooseLayout() {
+        AlertDialog.Builder(this)
+            .setTitle("Diseno del mando")
+            .setItems(Layouts.NAMES.toTypedArray()) { _, which -> showLayout(which) }
+            .show()
+    }
+
+    private fun connectionMenu() {
+        val items = arrayOf(
+            "Bluetooth: hacerse visible",
+            "Bluetooth: conectar a un dispositivo",
+            "Wi-Fi: conectar a la PC (IP)",
+            "Wi-Fi: desactivar"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Conexion (las dos a la vez)")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> makeDiscoverable()
+                    1 -> chooseDevice()
+                    2 -> askIp()
+                    else -> stopWifi()
+                }
+            }
+            .show()
+    }
+
+    private fun stopWifi() {
+        wifi?.close()
+        wifi = null
+        wifiStatus = null
+        getSharedPreferences("mando", MODE_PRIVATE).edit().putBoolean("wifi", false).apply()
+        refreshStatus()
+    }
+
+    private fun askIp() {
+        val prefs = getSharedPreferences("mando", MODE_PRIVATE)
+        val input = EditText(this)
+        input.hint = "Ej: 192.168.1.50"
+        input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        input.setText(prefs.getString("ip", ""))
+        AlertDialog.Builder(this)
+            .setTitle("IP de la PC (la muestra receptor.py)")
+            .setView(input)
+            .setPositiveButton("Conectar") { _, _ ->
+                val ip = input.text.toString().trim()
+                if (ip.isNotEmpty()) {
+                    prefs.edit().putString("ip", ip).putBoolean("wifi", true).apply()
+                    wifi?.close()
+                    wifi = WifiOutput(ip)
+                    wifiStatus = "Wi-Fi: enviando a $ip"
+                    refreshStatus()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     // --------------------------------------------------------- Bluetooth
