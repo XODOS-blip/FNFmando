@@ -1,0 +1,2 @@
+pynput>=1.7.7
+vgamepad>=0.1.0; platform_system == "Windows"
