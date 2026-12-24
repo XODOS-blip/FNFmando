@@ -212,8 +212,6 @@ class MainActivity : Activity() {
         val items = arrayOf(
             "Bluetooth: hacerse visible",
             "Bluetooth: conectar a un dispositivo",
-            "Bluetooth: tipo de mando",
-            "Modo de manejo (acelerar / girar)",
             "Wi-Fi: conectar a la PC (IP)",
             "Wi-Fi: desactivar"
         )
@@ -223,47 +221,9 @@ class MainActivity : Activity() {
                 when (which) {
                     0 -> makeDiscoverable()
                     1 -> chooseDevice()
-                    2 -> chooseHidType()
-                    3 -> chooseDriveMode()
-                    4 -> askIp()
+                    2 -> askIp()
                     else -> stopWifi()
                 }
-            }
-            .show()
-    }
-
-    private fun chooseDriveMode() {
-        AlertDialog.Builder(this)
-            .setTitle("Modo de manejo")
-            .setSingleChoiceItems(Drive.MODES.toTypedArray(), layouts.drive.mode) { d, which ->
-                layouts.drive.setMode(which)
-                Toast.makeText(this, Drive.MODES[which], Toast.LENGTH_SHORT).show()
-                d.dismiss()
-            }
-            .show()
-    }
-
-    private fun chooseHidType() {
-        val prefs = getSharedPreferences("mando", MODE_PRIVATE)
-        val items = arrayOf(
-            "Mando + teclado (flechas para FNF)",
-            "Solo mando (mejor para juegos de carreras)"
-        )
-        val current = if (prefs.getBoolean("padonly", false)) 1 else 0
-        AlertDialog.Builder(this)
-            .setTitle("Tipo de mando Bluetooth")
-            .setSingleChoiceItems(items, current) { d, which ->
-                prefs.edit().putBoolean("padonly", which == 1).apply()
-                d.dismiss()
-                hid?.stop()
-                hid = null
-                startHidIfPossible()
-                AlertDialog.Builder(this)
-                    .setTitle("Importante")
-                    .setMessage("Para que el otro telefono vea el cambio, ve a su Bluetooth, " +
-                        "pulsa Olvidar en este dispositivo y vuelve a emparejarlo.")
-                    .setPositiveButton("Entendido", null)
-                    .show()
             }
             .show()
     }
@@ -337,8 +297,7 @@ class MainActivity : Activity() {
             return
         }
         adapter = bt
-        val padOnly = getSharedPreferences("mando", MODE_PRIVATE).getBoolean("padonly", false)
-        val controller = HidController(this, bt, padOnly) { msg -> setStatus(msg) }
+        val controller = HidController(this, bt) { msg -> setStatus(msg) }
         hid = controller
         controller.start()
     }

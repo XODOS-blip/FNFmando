@@ -7,14 +7,12 @@ PORT = 5005
 BUFFER = 256
 IDLE_RELEASE_SECONDS = 2.0
 
-from pynput.keyboard import Controller, Key, KeyCode
+from pynput.keyboard import Controller, Key
 
 kb = Controller()
 KEYS = {
     "left": Key.left, "right": Key.right, "up": Key.up, "down": Key.down,
     "enter": Key.enter, "esc": Key.esc, "space": Key.space,
-    "w": KeyCode.from_char("w"), "a": KeyCode.from_char("a"),
-    "s": KeyCode.from_char("s"), "d": KeyCode.from_char("d"),
 }
 held_keys = set()
 held_buttons = set()
@@ -38,33 +36,6 @@ except Exception as exc:
     pad = None
     BUTTONS = {}
     print(f"Aviso: mando Xbox virtual no disponible ({exc}). Se usaran las teclas compatibles.")
-
-
-def set_key(name, down):
-    """Pulsa o suelta una tecla solo si cambia su estado."""
-    key = KEYS.get(name)
-    if key is None:
-        return
-    if down and name not in held_keys:
-        kb.press(key)
-        held_keys.add(name)
-    elif not down and name in held_keys:
-        kb.release(key)
-        held_keys.discard(name)
-
-
-def axes_to_keys(name, v):
-    """Sin mando Xbox virtual: volante y pedales se convierten en flechas."""
-    if name == "LX":
-        set_key("left", v < -0.4)
-        set_key("right", v > 0.4)
-    elif name == "LY":
-        set_key("up", v < -0.4)
-        set_key("down", v > 0.4)
-    elif name == "RT":
-        set_key("up", v > 0.5)
-    elif name == "LT":
-        set_key("down", v > 0.5)
 
 
 def update_pad():
@@ -113,11 +84,6 @@ def handle(message):
         (held_keys.add if value == "1" else held_keys.discard)(name)
         return
     if pad is None:
-        if kind == "a":
-            try:
-                axes_to_keys(name, float(value))
-            except ValueError:
-                pass
         return
     if kind == "b" and value in ("0", "1"):
         down = value == "1"

@@ -14,16 +14,13 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
         val NAMES = listOf(
             "FNF (flechas)",
             "Carreras: volante",
-            "Carreras: flechitas",
+            "Carreras: volante grande",
             "Monster Hunter 4 (3DS)",
             "Free Fire (tiros)",
             "Gang Beasts",
             "Los Angeles Crimes: combate",
-            "Los Angeles Crimes: manejo (flechas)",
-            "Los Angeles Crimes: manejo (volante)",
-            "Camion / rastra: volante",
-            "Camion / rastra: flechas",
-            "Monoposto (F1)"
+            "Los Angeles Crimes: manejo (volante grande)",
+            "Los Angeles Crimes: manejo (volante)"
         )
         private val PINK = Color.parseColor("#C24B99")
         private val CYAN = Color.parseColor("#00FFFF")
@@ -35,9 +32,6 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
     }
 
     private val prefs = ctx.getSharedPreferences("mando_pos", Context.MODE_PRIVATE)
-
-    /** Acelerar / frenar / girar con el modo elegido en Conexion > Modo de manejo. */
-    val drive = Drive(ctx.getSharedPreferences("mando", Context.MODE_PRIVATE), out)
     private var cur = 0
     private var lastDriving = prefs.getInt("drive", 7)
 
@@ -48,9 +42,6 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
 
     fun build(i: Int): PosLayout {
         cur = i
-        drive.reset()
-        drive.useHat = i != 7 && i != 8 && i != 11
-        drive.useRight = i == 11
         return when (i) {
             0 -> fnf()
             1 -> volante()
@@ -60,9 +51,6 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
             5 -> gangBeasts()
             6 -> combate()
             7 -> manejo(7)
-            9 -> camion(true)
-            10 -> camion(false)
-            11 -> monoposto()
             else -> manejo(8)
         }
     }
@@ -80,17 +68,6 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
 
     private fun axisBtn(label: String, color: Int, sp: Float, axis: String, value: Float, round: Boolean = false) =
         hold(label, color, sp, round) { o, d -> o.axis(axis, if (d) value else 0f) }
-
-    private fun gasBtn(label: String, color: Int, sp: Float, round: Boolean = false) =
-        hold(label, color, sp, round) { _, d -> drive.gas(d) }
-
-    private fun brakeBtn(label: String, color: Int, sp: Float, round: Boolean = false) =
-        hold(label, color, sp, round) { _, d -> drive.brake(d) }
-
-    private fun steerBtn(label: String, color: Int, sp: Float, dir: Int, round: Boolean = false) =
-        hold(label, color, sp, round) { _, d -> if (dir < 0) drive.left(d) else drive.right(d) }
-
-    private fun wheelView(): View = WheelView(ctx) { drive.wheel(it) }
 
     private fun stick(color: Int, ax: String, ay: String): View =
         StickView(ctx, color) { x, y ->
@@ -111,23 +88,23 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
     }
 
     private fun racingCommon(p: PosLayout) {
-        p.circle(hold("NITRO", YELLOW, 11f, true) { o, d -> o.btn(if (drive.mode == 4) "Y" else "A", d) }, 0.52f, 0.30f, 0.30f)
+        p.circle(btn("NITRO", YELLOW, 11f, "A", true), 0.52f, 0.30f, 0.30f)
         p.circle(btn("ITEM", BLUE, 11f, "X", true), 0.52f, 0.70f, 0.30f)
-        p.rect(brakeBtn("FRENO", RED, 18f), 0.70f, 0.52f, 0.17f, 0.78f)
-        p.rect(gasBtn("ACELERAR", GREEN, 18f), 0.88f, 0.52f, 0.17f, 0.85f)
+        p.rect(btn("FRENO", RED, 18f, "B"), 0.70f, 0.52f, 0.17f, 0.78f)
+        p.rect(axisBtn("ACELERAR", GREEN, 18f, "RT", 1f), 0.88f, 0.52f, 0.17f, 0.85f)
     }
 
     private fun volante(): PosLayout {
         val p = top()
-        p.circle(wheelView(), 0.22f, 0.52f, 0.86f)
+        p.circle(WheelView(ctx) { out()?.axis("LX", it) }, 0.22f, 0.52f, 0.86f)
         racingCommon(p)
         return p
     }
 
     private fun flechas(): PosLayout {
-        val p = top()
-        p.rect(steerBtn("\u25C4", PINK, 44f, -1), 0.12f, 0.52f, 0.17f, 0.70f)
-        p.rect(steerBtn("\u25BA", RED, 44f, 1), 0.31f, 0.52f, 0.17f, 0.70f)
+        // clave nueva: no reutiliza las posiciones guardadas de las antiguas flechas
+        val p = PosLayout(ctx, prefs, "L${cur}w")
+        p.circle(WheelView(ctx) { out()?.axis("LX", it) }, 0.22f, 0.52f, 0.95f)
         racingCommon(p)
         return p
     }
@@ -230,60 +207,20 @@ class Layouts(private val ctx: Context, private val out: () -> Output?) {
         return p
     }
 
-    /** Coche o moto: flechas (7) o volante (8). */
+    /** Coche o moto: volante (7 y 8). Acelerar = R2, frenar = B (circulo). */
     private fun manejo(i: Int): PosLayout {
         lastDriving = i
         prefs.edit().putInt("drive", i).apply()
-        val p = top()
+        val p = if (i == 7) PosLayout(ctx, prefs, "L7w") else top()
         filaSuperior(p)
         p.circle(btn("Puno", GRAY, 9f, "R", true), 0.91f, 0.10f, 0.15f)
-        if (i == 8) {
-            p.circle(wheelView(), 0.17f, 0.66f, 0.66f)
-        } else {
-            p.circle(steerBtn("\u25C4", GRAY, 30f, -1, true), 0.125f, 0.84f, 0.21f)
-            p.circle(steerBtn("\u25BA", GRAY, 30f, 1, true), 0.26f, 0.85f, 0.21f)
-        }
-        p.circle(btn("Claxon", YELLOW, 9f, "B", true), 0.83f, 0.48f, 0.17f)
+        p.circle(WheelView(ctx) { out()?.axis("LX", it) }, 0.17f, 0.66f, 0.66f)
+        p.circle(axisBtn("Claxon", YELLOW, 9f, "LT", 1f, true), 0.83f, 0.48f, 0.17f)
         p.circle(swap("Bajar", BLUE) { 6 }, 0.93f, 0.48f, 0.17f)
         p.circle(btn("Luces", GREEN, 9f, "X", true), 0.825f, 0.64f, 0.17f)
         p.circle(btn("F.mano", RED, 9f, "A", true), 0.93f, 0.64f, 0.17f)
-        p.circle(brakeBtn("Freno", RED, 10f, true), 0.74f, 0.84f, 0.19f)
-        p.circle(gasBtn("Acel.", GREEN, 11f, true), 0.875f, 0.83f, 0.22f)
-        return p
-    }
-
-    /** Monoposto: botones segun su pantalla de controles (E.R.=Y, D.R.=B, vista trasera=X, camara=arriba, setup=abajo). */
-    private fun monoposto(): PosLayout {
-        val p = top()
-        p.circle(wheelView(), 0.22f, 0.52f, 0.86f)
-        p.circle(btn("DRS", YELLOW, 12f, "B", true), 0.46f, 0.27f, 0.26f)
-        p.circle(btn("ERS", GREEN, 12f, "Y", true), 0.46f, 0.56f, 0.26f)
-        p.circle(btn("Atras", GRAY, 10f, "X", true), 0.46f, 0.85f, 0.22f)
-        p.circle(btn("Camara", GRAY, 9f, "UP", true), 0.54f, 0.09f, 0.15f)
-        p.circle(btn("Setup", GRAY, 9f, "DOWN", true), 0.64f, 0.09f, 0.15f)
-        p.circle(btn("Menu", GRAY, 9f, "START", true), 0.74f, 0.09f, 0.15f)
-        p.rect(brakeBtn("FRENO", RED, 18f), 0.70f, 0.60f, 0.17f, 0.60f)
-        p.rect(gasBtn("ACELERAR", GREEN, 18f), 0.89f, 0.55f, 0.17f, 0.85f)
-        return p
-    }
-
-    /** Camion de rastra: volante o flechas, acelerar, freno, claxon, luces, freno de mano, reversa. */
-    private fun camion(wheel: Boolean): PosLayout {
-        val p = top()
-        p.circle(btn("Pausa", GRAY, 9f, "START", true), 0.45f, 0.08f, 0.12f)
-        p.circle(btn("Camara", GRAY, 8f, "R3", true), 0.58f, 0.08f, 0.12f)
-        if (wheel) {
-            p.circle(wheelView(), 0.20f, 0.56f, 0.82f)
-        } else {
-            p.circle(steerBtn("\u25C4", PINK, 36f, -1, true), 0.12f, 0.68f, 0.30f)
-            p.circle(steerBtn("\u25BA", RED, 36f, 1, true), 0.34f, 0.68f, 0.30f)
-        }
-        p.circle(btn("Claxon", YELLOW, 10f, "X", true), 0.50f, 0.28f, 0.20f)
-        p.circle(btn("Luces", GREEN, 10f, "Y", true), 0.50f, 0.49f, 0.20f)
-        p.circle(btn("Reversa", GRAY, 9f, "R", true), 0.50f, 0.70f, 0.20f)
-        p.circle(btn("F.mano", BLUE, 9f, "L", true), 0.50f, 0.91f, 0.18f)
-        p.rect(brakeBtn("FRENO", RED, 18f), 0.70f, 0.62f, 0.17f, 0.70f)
-        p.rect(gasBtn("ACELERAR", GREEN, 18f), 0.89f, 0.55f, 0.17f, 0.85f)
+        p.circle(btn("Freno", RED, 10f, "B", true), 0.74f, 0.84f, 0.19f)
+        p.circle(axisBtn("Acel.", GREEN, 11f, "RT", 1f, true), 0.875f, 0.83f, 0.22f)
         return p
     }
 }

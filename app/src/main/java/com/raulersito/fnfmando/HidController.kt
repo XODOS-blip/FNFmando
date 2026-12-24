@@ -16,7 +16,6 @@ import android.content.Context
 class HidController(
     private val context: Context,
     private val adapter: BluetoothAdapter,
-    private val padOnly: Boolean,
     private val onStatus: (String) -> Unit
 ) : Output {
     companion object {
@@ -34,8 +33,7 @@ class HidController(
 
         private val KEYS = mapOf(
             "right" to KEY_RIGHT, "left" to KEY_LEFT, "down" to KEY_DOWN,
-            "up" to KEY_UP, "enter" to KEY_ENTER, "esc" to KEY_ESC, "space" to KEY_SPACE,
-            "a" to 0x04, "d" to 0x07, "s" to 0x16, "w" to 0x1A
+            "up" to KEY_UP, "enter" to KEY_ENTER, "esc" to KEY_ESC, "space" to KEY_SPACE
         )
 
         // Posicion de cada boton en el reporte del gamepad (orden tipo Xbox en Android)
@@ -93,7 +91,7 @@ class HidController(
             0x75, 0x04, 0x95, 0x01, 0x81, 0x03,
             0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35,
             0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x04, 0x81, 0x02,
-            0x05, 0x02, 0x09, 0xC5, 0x09, 0xC4, 0x15, 0x00, 0x26, 0xFF, 0x00,
+            0x09, 0x33, 0x09, 0x34, 0x15, 0x00, 0x26, 0xFF, 0x00,
             0x75, 0x08, 0x95, 0x02, 0x81, 0x02,
             0xC0
         ).map { it.toByte() }.toByteArray()
@@ -161,11 +159,11 @@ class HidController(
 
     private fun register() {
         val sdp = BluetoothHidDeviceAppSdpSettings(
-            if (padOnly) "XODOS-blip Gamepad" else "XODOS-blip",
-            "Mando Bluetooth XODOS-blip",
+            "Mando FNF",
+            "Teclado Bluetooth para FNF",
             "Raulersito",
-            if (padOnly) BluetoothHidDevice.SUBCLASS2_GAMEPAD else BluetoothHidDevice.SUBCLASS1_COMBO,
-            if (padOnly) PAD else DESCRIPTOR
+            BluetoothHidDevice.SUBCLASS1_COMBO,
+            DESCRIPTOR
         )
         val ok = hid?.registerApp(sdp, null, null, context.mainExecutor, callback) ?: false
         if (!ok) {
@@ -186,7 +184,6 @@ class HidController(
     }
 
     private fun send() {
-        if (padOnly) return
         val target = host ?: return
         val device = hid ?: return
         val report = ByteArray(8)
@@ -220,8 +217,6 @@ class HidController(
             val bit = PAD_BITS[name]
             if (bit != null) {
                 setBit(bit, down)
-                if (name == "ZL") padTrig[0] = if (down) 255.toByte() else 0.toByte()
-                if (name == "ZR") padTrig[1] = if (down) 255.toByte() else 0.toByte()
             } else {
                 val d = DPAD_BITS[name] ?: return
                 dpad = if (down) dpad or d else dpad and d.inv()

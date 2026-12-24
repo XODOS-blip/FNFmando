@@ -2,7 +2,7 @@ name: Compilar APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, mando-v6]
   workflow_dispatch:
 
 permissions:
