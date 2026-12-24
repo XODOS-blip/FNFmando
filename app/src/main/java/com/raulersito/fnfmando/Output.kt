@@ -19,9 +19,14 @@ interface Output {
 }
 
 class WifiOutput(private val ip: String, private val port: Int = 5005) : Output {
-    private val ex = Executors.newSingleThreadExecutor()
+    private val ex = Executors.newSingleThreadScheduledExecutor()
     private var sock: DatagramSocket? = null
     private var addr: InetAddress? = null
+
+    init {
+        // Latido: sin esto el receptor suelta los botones tras 2 s si no llegan paquetes
+        ex.scheduleWithFixedDelay({ send("h") }, 500, 500, java.util.concurrent.TimeUnit.MILLISECONDS)
+    }
 
     private fun send(msg: String) {
         ex.execute {
